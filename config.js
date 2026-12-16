@@ -1,27 +1,22 @@
-
-const CONFIG = {
-  refreshInterval: 60_000,
-
-  sources: {
-    train: {
-      name: "Train Nomade",
-      baseUrl: "https://api.trainnomade.fr/gare/",
-      active: true
+{
+  "api": {
+    "provider": "PRIM",
+    "baseUrl": "https://prim.iledefrance-mobilites.fr/marketplace/iboo",
+    "apiKey": "irHbvPxDZaTue0V1oCVsHpp20cXS6vyH",
+    "headerName": "apiKey"
+  },
+  "stations": [
+    {
+      "name": "Combs-la-Ville – Quincy",
+      "lines": ["RER D"]
     },
-
-    rer: {
-      name: "Connecteur régional",
-      active: false
+    {
+      "name": "Paris Gare de Lyon",
+      "lines": ["RER A", "RER D"]
     },
-
-    metro: {
-      name: "Connecteur métro",
-      active: false
-    },
-
-    bus: {
-      name: "Connecteur bus",
-      active: false
+    {
+      "name": "Châtelet–Les Halles",
+      "lines": ["RER A", "RER B", "RER D"]
     }
-  }
-};
+  ]
+}
