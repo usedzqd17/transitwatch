@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Surveille tes prochains transports en France.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+  <title>Transit Watch France</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="logo">🚆</span>
+      <span>TRANSIT WATCH <small>FRANCE</small></span>
+    </a>
+    <span class="live"><i></i> SURVEILLANCE</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">TON TABLEAU DE BORD TRANSPORT</p>
+      <h1>Tes prochains<br><span>départs.</span></h1>
+      <p class="subtitle">Tous tes arrêts favoris réunis au même endroit.</p>
+      <div class="date" id="clock">Chargement...</div>
+    </section>
+
+    <section class="add-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">PERSONNALISATION</p>
+          <h2>Ajouter une station</h2>
+        </div>
+        <span class="plus">＋</span>
+      </div>
+
+      <form id="station-form">
+        <label for="station-name">Nom de la station</label>
+        <input id="station-name" placeholder="Ex : Bordeaux Saint-Jean" required>
+
+        <label for="station-uic">Code UIC de la gare SNCF</label>
+        <input id="station-uic" placeholder="Ex : 87581009" inputmode="numeric">
+
+        <label for="station-type">Type de transport</label>
+        <select id="station-type">
+          <option value="train">Train SNCF</option>
+          <option value="rer">RER / Transilien</option>
+          <option value="metro">Métro</option>
+          <option value="bus">Bus</option>
+        </select>
+
+        <p class="hint">
+          Pour les trains SNCF, renseigne le code UIC.
+          Pour les autres réseaux, le connecteur doit être configuré.
+        </p>
+        <button type="submit" class="primary">＋ Ajouter à mes favoris</button>
+      </form>
+    </section>
+
+    <section class="stations-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">TON RÉSEAU</p>
+          <h2>Mes stations</h2>
+        </div>
+        <span id="station-count" class="counter">0 station</span>
+      </div>
+      <div id="stations" class="stations">
+        <div class="empty">
+          <span>📍</span>
+          <h3>Aucune station pour le moment</h3>
+          <p>Ajoute ta première gare pour commencer.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-panel">
+      <h3>À propos des données</h3>
+      <p>Les horaires en direct dépendent de la disponibilité de chaque réseau.</p>
+      <p id="last-update">En attente de données.</p>
+      <p class="source">Trains : SNCF Open Data (ODbL), via Train Nomade.</p>
+      <p class="source">Métros, RER et bus : connecteurs locaux à configurer.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>TRANSIT WATCH FRANCE</span>
+    <span>Projet indépendant · Gratuit</span>
+  </footer>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
