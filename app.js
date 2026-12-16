@@ -1,249 +1,123 @@
 
-const STORAGE_KEY = "transit-watch-stations";
-
-const DEFAULT_STATIONS = [
+const stations = [
   {
     id: "combs",
     name: "Combs-la-Ville – Quincy",
-    type: "rer",
-    network: "RER D"
+    lines: "RER D",
+    icon: "🚆",
+    network: "IDFM",
+    stopId: "IDFM:monomodalStopPlace:473854"
   },
   {
     id: "gare-lyon",
     name: "Paris Gare de Lyon",
-    type: "train",
-    network: "SNCF / RER"
+    lines: "RER A · RER D · Trains",
+    icon: "🚉",
+    network: "IDFM",
+    stopId: "IDFM:monomodalStopPlace:473872"
   },
   {
     id: "chatelet",
     name: "Châtelet–Les Halles",
-    type: "rer",
-    network: "RER A / B / D"
+    lines: "RER A · RER B · RER D",
+    icon: "🚇",
+    network: "IDFM",
+    stopId: "IDFM:monomodalStopPlace:473841"
   }
 ];
 
-let stations = JSON.parse(
-  localStorage.getItem(STORAGE_KEY) || "null"
-) || DEFAULT_STATIONS;
-
-let departureCache = {};
+let selectedStation = null;
 
 const $ = id => document.getElementById(id);
 
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(stations));
-}
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-// Ajouter une station sans code UIC
-function addStation(event) {
-  event.preventDefault();
-
-  const name = $("station-name").value.trim();
-  const type = $("station-type").value;
-
-  if (!name) return;
-
-  if (stations.some(s =>
-    s.name.toLowerCase() === name.toLowerCase()
-  )) {
-    alert("Cette station existe déjà.");
-    return;
-  }
-
-  stations.push({
-    id: crypto.randomUUID(),
-    name,
-    type,
-    network: type.toUpperCase()
-  });
-
-  save();
-  $("station-form").reset();
-  render();
-  refreshAll();
-}
-
-// Supprimer une station
-function removeStation(id) {
-  stations = stations.filter(s => s.id !== id);
-  delete departureCache[id];
-  save();
-  render();
-}
-
-// Compte à rebours
-function formatCountdown(seconds) {
-  if (seconds <= 0) return "À l'instant";
-
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-
-  if (hours > 0) {
-    return `${hours} h ${minutes % 60} min`;
-  }
-
-  return `${minutes} min`;
-}
-
-// Affichage des départs
-function renderDepartures(station) {
-  const result = departureCache[station.id];
-
-  if (!result) {
-    return `<p class="status">Recherche des horaires...</p>`;
-  }
-
-  if (result.error) {
-    return `<p class="status">
-      Données indisponibles pour cette station.
-    </p>`;
-  }
-
-  if (!result.departures || !result.departures.length) {
-    return `<p class="status">
-      Aucun départ disponible actuellement.
-    </p>`;
-  }
-
-  return result.departures.map(item => {
-    const seconds = Math.floor(
-      (new Date(item.time).getTime() - Date.now()) / 1000
-    );
-
-    return `
-      <div class="departure">
-        <div>
-          <div class="destination">
-            ${escapeHTML(item.destination)}
-          </div>
-          <div class="detail">
-            ${escapeHTML(item.line || station.network)}
-            · ${escapeHTML(item.timeLabel || "")}
-          </div>
-        </div>
-        <div class="countdown">
-          ${formatCountdown(seconds)}
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-// Cartes des stations
-function render() {
-  $("station-count").textContent =
-    `${stations.length} station${stations.length > 1 ? "s" : ""}`;
-
-  if (!stations.length) {
-    $("stations").innerHTML = `
-      <div class="empty">
-        <span>📍</span>
-        <h3>Aucune station</h3>
-        <p>Ajoute une station pour commencer.</p>
-      </div>
-    `;
-    return;
-  }
-
+function renderStations() {
   $("stations").innerHTML = stations.map(station => `
-    <article class="station-card">
-      <div class="station-top">
-        <div>
-          <div class="station-title">
-            📍 ${escapeHTML(station.name)}
-          </div>
-          <div class="station-subtitle">
-            ${escapeHTML(station.network)}
-          </div>
-        </div>
-
-        <button class="remove"
-          data-remove="${escapeHTML(station.id)}">
-          ✕
-        </button>
+    <div class="station-choice"
+         data-station="${station.id}"
+         role="button"
+         tabindex="0">
+      <div class="station-icon">${station.icon}</div>
+      <div class="station-info">
+        <strong>${station.name}</strong>
+        <small>${station.lines}</small>
       </div>
-
-      <div class="departure-list">
-        ${renderDepartures(station)}
-      </div>
-    </article>
+      <div class="station-arrow">›</div>
+    </div>
   `).join("");
 
-  document.querySelectorAll("[data-remove]").forEach(button => {
-    button.addEventListener("click", () =>
-      removeStation(button.dataset.remove)
-    );
+  document.querySelectorAll("[data-station]").forEach(card => {
+    const open = () => selectStation(card.dataset.station);
+
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        open();
+      }
+    });
   });
 }
 
-// Connecteurs de données
-async function refreshStation(station) {
-  // Les connecteurs seront activés lorsqu'une source
-  // compatible sera configurée.
-  departureCache[station.id] = {
-    error: true
-  };
+function selectStation(id) {
+  selectedStation = stations.find(s => s.id === id);
 
-  render();
+  $("stations").parentElement.hidden = true;
+  $("departures-section").hidden = false;
+
+  renderDetails();
+  loadDepartures();
 }
 
-async function refreshAll() {
-  for (const station of stations) {
-    await refreshStation(station);
-  }
-
-  $("last-update").textContent =
-    "Dernière vérification : " +
-    new Date().toLocaleTimeString("fr-FR");
+function renderDetails() {
+  $("station-details").innerHTML = `
+    <div class="station-card">
+      <h2>${selectedStation.icon} ${selectedStation.name}</h2>
+      <p class="station-subtitle">${selectedStation.lines}</p>
+      <div id="departure-results">
+        <p class="status">Recherche des horaires...</p>
+      </div>
+    </div>
+  `;
 }
 
-// Horloge
+function backToStations() {
+  selectedStation = null;
+  $("departures-section").hidden = true;
+  $("stations").parentElement.hidden = false;
+}
+
+$("back-button").addEventListener("click", backToStations);
+
+async function loadDepartures() {
+  const results = document.getElementById("departure-results");
+
+  if (!results) return;
+
+  // Connecteur à activer avec les identifiants officiels
+  // des arrêts et une clé API PRIM.
+  results.innerHTML = `
+    <p class="status">
+      Les horaires de cette station ne sont pas encore connectés.
+      Configure le connecteur PRIM pour afficher les vrais départs.
+    </p>
+  `;
+}
+
 function updateClock() {
-  $("clock").textContent =
-    new Date().toLocaleString("fr-FR", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    });
+  $("clock").textContent = new Date().toLocaleString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
-// Initialisation
-$("station-form").addEventListener("submit", addStation);
-
-save();
-render();
+renderStations();
 updateClock();
 
 setInterval(updateClock, 1000);
-setInterval(refreshAll, 60000);
 
-refreshAll();
-
-// Actualiser les comptes à rebours
-setInterval(render, 1000);
-
-// Actualiser au retour sur l'application
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) refreshAll();
-});
-
-// Mode hors connexion
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(console.error);
-  });
+  navigator.serviceWorker.register("./sw.js").catch(console.error);
 }
