@@ -1,0 +1,13 @@
+
+{
+  "name": "Transit Watch France",
+  "short_name": "Transit Watch",
+  "description": "Surveillance des transports en France",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "lang": "fr",
+  "icons": []
+}
